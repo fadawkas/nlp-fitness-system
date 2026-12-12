@@ -1,8 +1,6 @@
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { api, Exercise, Level, Message } from "./api";
-import logo from "./assets/RagaBot_Logo.png";
-import botAvatar from "./assets/RagaChat_Logo.png";
-import userAvatar from "./assets/YourChat_Logo.png";
+import logo from "./assets/ragabot-original.svg";
 
 const levels: Array<{ value: Level; label: string; description: string }> = [
   { value: "Beginner", label: "Pemula", description: "Baru memulai atau kembali aktif setelah jeda." },
@@ -113,7 +111,7 @@ export default function App() {
   }
 
   async function reset() {
-    if (!conversationId) return;
+    if (!conversationId || !window.confirm("Hapus semua riwayat percakapan? Tindakan ini tidak dapat dibatalkan.")) return;
     setError(null);
     try {
       await api.clearMessages(conversationId);
@@ -130,16 +128,18 @@ export default function App() {
       ) : (
         <section className="chat-shell">
           <header className="chat-topbar">
-            <div className="topbar-brand"><img src={logo} alt="RagaBot" /><div><strong>RagaBot</strong><span>Teman latihanmu</span></div></div>
+            <div className="topbar-brand"><img src={logo} alt="" /><div><strong>RagaBot</strong><span>Teman latihanmu</span></div></div>
             <div className="topbar-actions"><div className="level-control"><button className="level-trigger" type="button" onClick={() => setIsLevelMenuOpen((open) => !open)} disabled={isSending} aria-expanded={isLevelMenuOpen} aria-haspopup="menu"><span className={`level-status ${level.toLowerCase()}`} /><span className="level-trigger-label">Level</span><strong>{levelLabel(level)}</strong><span className="chevron" aria-hidden="true">⌄</span></button>{isLevelMenuOpen && <div className="level-menu" role="menu" aria-label="Pilih level latihan">{levels.map((item) => <button key={item.value} type="button" role="menuitem" className={item.value === level ? "selected" : ""} onClick={() => void chooseLevel(item.value)}><span className={`level-status ${item.value.toLowerCase()}`} /><span>{item.label}</span>{item.value === level && <span aria-hidden="true">✓</span>}</button>)}</div>}</div><button className="clear-button" type="button" onClick={() => void reset()} disabled={isSending}>Hapus riwayat</button></div>
           </header>
-          <nav className="workout-bar" aria-label="Pilih jenis latihan"><span>Mulai latihan</span>{prompts.map((prompt) => <button key={prompt.message} type="button" onClick={() => void sendMessage(prompt.message)} disabled={isSending}>{prompt.label}</button>)}</nav>
           <section className="conversation-panel">
-            <header className="conversation-header"><div><p>ASISTEN LATIHAN PRIBADI</p><h1>Latihan hari ini</h1></div></header>
-            <div className="transcript" ref={transcriptRef} aria-live="polite">{messages.length === 0 && <EmptyChat />}{messages.map((message) => <ChatMessage key={message.id} message={message} />)}{isSending && <div className="message bot"><img className="avatar" src={botAvatar} alt="" /><div className="bubble typing"><span /><span /><span /></div></div>}</div>
-            <form className="composer" onSubmit={submit}><label className="sr-only" htmlFor="message">Pesan untuk RagaBot</label><textarea ref={textareaRef} id="message" value={draft} onChange={(event) => { setDraft(event.target.value); resizeTextarea(); }} onKeyDown={keyDown} placeholder="Tulis tujuan latihanmu..." rows={1} maxLength={1000} /><button type="submit" disabled={!draft.trim() || isSending} aria-label="Kirim pesan"><SendIcon /></button></form>
-            <p className="composer-hint">Enter untuk kirim · Shift + Enter untuk baris baru</p>
-            {error && <p className="error" role="alert">{error}</p>}
+            <header className="conversation-header"><h1>Latihan hari ini</h1><span>Ruang latihanmu bersama RagaBot</span></header>
+            <div className="transcript" ref={transcriptRef} aria-live="polite">{messages.length === 0 && !isSending && <EmptyChat onSend={sendMessage} />}{messages.map((message) => <ChatMessage key={message.id} message={message} />)}{isSending && <div className="message bot"><span className="message-label">RagaBot</span><p className="typing">Menyiapkan latihan...</p></div>}</div>
+            <div className="compose-area">
+              {(messages.length > 0 || isSending) && <nav className="workout-bar" aria-label="Pilih jenis latihan"><span>Coba latihan</span>{prompts.map((prompt) => <button key={prompt.message} type="button" onClick={() => void sendMessage(prompt.message)} disabled={isSending}>{prompt.label}</button>)}</nav>}
+              <form className="composer" onSubmit={submit}><label className="sr-only" htmlFor="message">Pesan untuk RagaBot</label><textarea ref={textareaRef} id="message" value={draft} onChange={(event) => { setDraft(event.target.value); resizeTextarea(); }} onKeyDown={keyDown} placeholder="Tulis tujuan latihanmu..." rows={1} maxLength={1000} /><button type="submit" disabled={!draft.trim() || isSending} aria-label="Kirim pesan"><SendIcon /></button></form>
+              <p className="composer-hint">Enter untuk kirim · Shift + Enter untuk baris baru</p>
+              {error && <p className="error" role="alert">{error}</p>}
+            </div>
           </section>
         </section>
       )}
@@ -148,20 +148,20 @@ export default function App() {
 }
 
 function WelcomeScreen({ error, onChooseLevel }: { error: string | null; onChooseLevel: (level: Level) => Promise<void> }) {
-  return <section className="welcome-screen"><div className="welcome-copy"><img src={logo} alt="Logo RagaBot" /><p>ASISTEN LATIHAN PRIBADI</p><h1>Mulai dari tubuhmu,<br />bukan tebakan.</h1><span>RagaBot menyiapkan latihan berdasarkan level kebugaranmu.</span></div><div className="level-picker"><div><p>LANGKAH PERTAMA</p><h2>Pilih levelmu</h2><span>Ini membantu RagaBot memilih latihan yang tepat.</span></div><div className="level-options">{levels.map((item) => <button key={item.value} type="button" className={`level-card ${item.value.toLowerCase()}`} onClick={() => void onChooseLevel(item.value)}><strong>{item.label}</strong><span>{item.description}</span><i>Mulai →</i></button>)}</div>{error && <p className="error" role="alert">{error}</p>}</div></section>;
+  return <section className="welcome-screen"><div className="welcome-copy"><div className="welcome-brand"><img src={logo} alt="" /><strong>RagaBot</strong></div><p>Teman latihanmu, setiap hari.</p><span>Latihan yang dimulai dari tempatmu sekarang.</span></div><div className="level-picker"><div className="picker-inner"><h1>Pilih level latihan</h1><p>Mulai dengan level yang paling sesuai. Kamu bisa mengubahnya kapan saja.</p><div className="level-options">{levels.map((item) => <button key={item.value} type="button" className="level-card" onClick={() => void onChooseLevel(item.value)}><strong>{item.label}</strong><span>{item.description}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>)}</div>{error && <p className="error" role="alert">{error}</p>}<p className="picker-note">Pilih level untuk mulai mengobrol dengan RagaBot.</p></div></div></section>;
 }
 
-function EmptyChat() {
-  return <div className="empty-chat"><img src={botAvatar} alt="" /><h2>Siap menyusun latihanmu?</h2><p>Pilih jenis latihan di atas atau ceritakan tujuan latihanmu.</p></div>;
+function EmptyChat({ onSend }: { onSend: (content: string) => Promise<void> }) {
+  return <div className="empty-chat"><div className="empty-intro"><h2>Mulai dari mana<br />hari ini?</h2><p>Pilih bagian tubuh yang ingin kamu latih, atau tulis pesanmu sendiri.</p></div><nav className="empty-prompts" aria-label="Pilih jenis latihan">{prompts.map((prompt) => <button key={prompt.message} type="button" onClick={() => void onSend(prompt.message)}><span>{prompt.label}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>)}</nav></div>;
 }
 
 function ChatMessage({ message }: { message: Message }) {
   const isBot = message.sender === "bot";
-  return <div className={`message ${message.sender}`}><img className="avatar" src={isBot ? botAvatar : userAvatar} alt={isBot ? "RagaBot" : "Kamu"} /><div className="message-content"><span>{isBot ? "RagaBot" : "Kamu"}</span><div className="bubble"><p>{message.content}</p>{message.exercises.map((exercise) => <ExerciseCard key={`${exercise.exercise_name}-${exercise.prescription}`} exercise={exercise} />)}</div></div></div>;
+  return <div className={`message ${message.sender}`}><span className="message-label">{isBot ? "RagaBot" : "Kamu"}</span><p className="message-text">{message.content}</p>{message.exercises.length > 0 && <ol className="exercise-list">{message.exercises.map((exercise, index) => <ExerciseCard key={`${exercise.exercise_name}-${exercise.prescription}-${index}`} exercise={exercise} index={index} />)}</ol>}</div>;
 }
 
-function ExerciseCard({ exercise }: { exercise: Exercise }) {
-  return <article className="exercise-card"><div className="exercise-title"><h2>{exercise.exercise_name}</h2><span>Rekomendasi</span></div><dl><div><dt>Target</dt><dd>{exercise.target}</dd></div><div><dt>Set / durasi</dt><dd>{exercise.prescription}</dd></div></dl><p>{exercise.instructions}</p></article>;
+function ExerciseCard({ exercise, index }: { exercise: Exercise; index: number }) {
+  return <li className="exercise-card"><span className="exercise-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><div className="exercise-content"><div className="exercise-title"><h2>{exercise.exercise_name}</h2><span>{exercise.prescription}</span></div><p className="exercise-target">Target: {exercise.target}</p><p className="exercise-instructions">{exercise.instructions}</p></div></li>;
 }
 
 function SendIcon() {
